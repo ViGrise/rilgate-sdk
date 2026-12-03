@@ -1,0 +1,30 @@
+name: Release
+on:
+  push:
+    tags: ['browser-v*']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # npm trusted publishing exchanges the workflow's identity token for a publish token.
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          registry-url: https://registry.npmjs.org
+      - name: Check that the tag names the package version
+        run: |
+          version=$(node -p "require('./packages/browser/package.json').version")
+          if [ "${GITHUB_REF_NAME}" != "browser-v${version}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match @rilgate/browser ${version}; tag browser-v${version}."
+            exit 1
+          fi
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check
+      - run: npm publish --workspace packages/browser

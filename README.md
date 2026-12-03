@@ -76,6 +76,23 @@ RILGATE_BINARY=<path to the rilgate binary> node scripts/record-browser-preview.
 
 The script needs `ffmpeg` and `ffprobe`.
 
+## Release
+
+The Release workflow publishes `@rilgate/browser` to npm with npm trusted publishing and a
+provenance statement. It runs when a tag `browser-v<version>` is pushed, and the tag must name
+the version in `packages/browser/package.json`.
+
+1. Set the new version in `packages/browser/package.json` and merge the change to `main`.
+2. Tag that commit and push the tag:
+
+   ```sh
+   git tag browser-v0.2.0
+   git push origin browser-v0.2.0
+   ```
+
+The npm package lists this repository and `release.yml` as its trusted publisher, so the
+workflow needs no npm token.
+
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE).
