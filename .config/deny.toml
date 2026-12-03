@@ -1,0 +1,27 @@
+[graph]
+all-features = true
+
+[advisories]
+
+[licenses]
+confidence-threshold = 0.8
+allow = [
+  "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "MIT", "BSD-2-Clause",
+  "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0", "CC0-1.0",
+  "Unlicense", "CDLA-Permissive-2.0",
+  # UniFFI, which generates the Swift and Kotlin bindings. MPL-2.0 is copyleft per file only.
+  "MPL-2.0",
+]
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# Workspace crates are private and depend on each other by path, so those dependencies
+# carry no version requirement.
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+# The native client reuses the proof-of-work crates of the gateway at a pinned revision.
+allow-git = ["https://github.com/ViGrise/rilgate"]

@@ -59,6 +59,18 @@ cargo test --workspace
 scripts/generate-bindings.sh
 ```
 
+CI also checks the Rust dependencies with [cargo-deny](https://github.com/EmbarkStudios/cargo-deny)
+and the policy in `.config/deny.toml`: licenses, sources and bans. Each RustSec advisory that
+affects the lockfile must have an open issue with the `dependency-advisory` label. The Advisories
+workflow checks every day and opens an issue for each new advisory. Run the same checks locally:
+
+```sh
+cargo deny --locked --config .config/deny.toml check licenses sources bans
+scripts/advisories.sh
+```
+
+Dependabot updates the pinned workflow actions once a week.
+
 To add a package, create `packages/<name>` with its own `package.json` that has the
 `build`, `typecheck` and `test` scripts. The root scripts run them in each package.
 
@@ -79,8 +91,10 @@ The script needs `ffmpeg` and `ffprobe`.
 ## Release
 
 The Release workflow publishes `@rilgate/browser` to npm with npm trusted publishing and a
-provenance statement. It runs when a tag `browser-v<version>` is pushed, and the tag must name
-the version in `packages/browser/package.json`.
+provenance statement, then creates a GitHub release with notes since the previous tag. It runs
+when a tag `browser-v<version>` is pushed, and the tag must name the version in
+`packages/browser/package.json`. A version with a suffix, such as `0.2.0-beta.1`, becomes a
+prerelease.
 
 1. Set the new version in `packages/browser/package.json` and merge the change to `main`.
 2. Tag that commit and push the tag:
