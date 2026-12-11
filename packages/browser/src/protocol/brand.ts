@@ -1,6 +1,7 @@
 export interface BrandNames {
   challengeHeader: string;
   challengeUrlHeader: string;
+  pageStateMessage: string;
   pageVerifiedMessage: string;
   channelName: string;
   messagePrefix: string;
@@ -16,6 +17,7 @@ export function brandNames(brandId = "rilgate"): BrandNames {
   return {
     challengeHeader: `${brandId}-challenge`,
     challengeUrlHeader: `${brandId}-challenge-url`,
+    pageStateMessage: `${brandId}:state`,
     pageVerifiedMessage: `${brandId}:verified`,
     channelName: `${brandId}-client`,
     messagePrefix: `${brandId}-client:`,

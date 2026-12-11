@@ -1,10 +1,28 @@
 import type { ChallengeSolver } from "../../core/coordinator.ts";
 import { type BrandNames, brandNames } from "../../protocol/index.ts";
 
+/** A state that the challenge page reports while it runs in the frame. */
+export interface ChallengePageState {
+  /** The state that the page shows, such as `preparing`, `consent`, `randomx` or `failed`. */
+  state: string;
+  /** Whether the visitor must see or use the page; while false, the page solves the challenge alone. */
+  interactive: boolean;
+}
+
+/** What a mounted frame can follow while its challenge runs. */
+export interface ChallengeFrameEvents {
+  /** Calls `listener` with each state that the challenge page reports, until the challenge ends. */
+  onState(listener: (state: ChallengePageState) => void): void;
+}
+
 export interface IframeSolverOptions {
   brandId?: string;
   /** Mounts the frame and returns its cleanup function. */
-  mount?: (frame: HTMLIFrameElement, dismiss: () => void) => () => void;
+  mount?: (
+    frame: HTMLIFrameElement,
+    dismiss: () => void,
+    events: ChallengeFrameEvents,
+  ) => () => void;
   title?: string;
 }
 
@@ -51,9 +69,11 @@ export function createIframeSolver(options: IframeSolverOptions = {}): Challenge
         frame.title = options.title ?? "Security check";
         let unmount: (() => void) | undefined;
         let settled = false;
+        const stateListeners: ((state: ChallengePageState) => void)[] = [];
         const settle = (success: boolean, error?: unknown) => {
           if (settled) return;
           settled = true;
+          stateListeners.length = 0;
           window.removeEventListener("message", onMessage);
           signal.removeEventListener("abort", onAbort);
           unmount?.();
@@ -61,12 +81,17 @@ export function createIframeSolver(options: IframeSolverOptions = {}): Challenge
           else reject(error);
         };
         const onMessage = (event: MessageEvent) => {
-          if (
-            event.origin === location.origin &&
-            event.source === frame.contentWindow &&
-            event.data?.type === names.pageVerifiedMessage
-          )
-            settle(true);
+          if (event.origin !== location.origin || event.source !== frame.contentWindow) return;
+          const data = event.data;
+          if (data?.type === names.pageVerifiedMessage) settle(true);
+          else if (
+            data?.type === names.pageStateMessage &&
+            typeof data.state === "string" &&
+            typeof data.interactive === "boolean"
+          ) {
+            const state: ChallengePageState = { state: data.state, interactive: data.interactive };
+            for (const listener of [...stateListeners]) listener(state);
+          }
         };
         const onAbort = () => settle(false, signal.reason);
         window.addEventListener("message", onMessage);
@@ -75,6 +100,11 @@ export function createIframeSolver(options: IframeSolverOptions = {}): Challenge
           unmount = (options.mount ?? ((frame, dismiss) => mountOverlay(frame, dismiss, names)))(
             frame,
             () => settle(false, new ChallengeDismissedError()),
+            {
+              onState(listener) {
+                if (!settled) stateListeners.push(listener);
+              },
+            },
           );
           // A custom mount can settle the challenge before it returns its cleanup function.
           if (settled) unmount();
