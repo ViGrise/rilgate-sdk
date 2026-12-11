@@ -176,29 +176,40 @@ client.addEventListener("failed", (event) => {
 
 Use `createIframeSolver({ mount })` to mount the solver frame in your interface. Return a function that removes the mounted elements. Call `dismiss` to cancel the challenge. A cancellation rejects with `ChallengeDismissedError`.
 
+The third `mount` argument reports the state of the challenge page. `events.onState(listener)` calls `listener` with `{ state, interactive }` each time the page changes state, until the challenge ends. `interactive` is `true` when the visitor must see or use the page: the RandomX start button, an error with a retry, a state that cannot continue, or a hook. While it is `false`, the page solves the challenge alone, so you can keep the frame out of sight and show your own progress. Keep a hidden frame rendered, for example with zero opacity and no pointer events. A frame with `display: none` can run slower. A gateway that sends no `<brandId>:state` messages leaves `onState` silent, so show the frame after a delay when no state arrives.
+
 ```js
 import { createIframeSolver, createRilgateClient } from "@rilgate/browser";
 
 const solver = createIframeSolver({
   title: "Security check",
-  mount(frame, dismiss) {
+  mount(frame, dismiss, events) {
     const dialog = document.createElement("dialog");
-    const close = document.createElement("button");
-    close.type = "button";
-    close.textContent = "Close";
-    close.addEventListener("click", dismiss);
+    const progress = document.createElement("p");
+    progress.textContent = "Security checking…";
+    frame.style.cssText = "opacity:0; pointer-events:none; height:0; border:0";
+    const reveal = () => {
+      progress.hidden = true;
+      frame.style.cssText = "width:480px; height:640px; border:0";
+    };
+    events.onState(({ interactive }) => {
+      if (interactive) reveal();
+    });
+    const fallback = setTimeout(reveal, 10_000);
+    events.onState(() => clearTimeout(fallback));
     dialog.addEventListener("cancel", dismiss);
-    dialog.append(frame, close);
+    dialog.append(progress, frame);
     document.body.append(dialog);
     dialog.showModal();
-    return () => dialog.remove();
+    return () => {
+      clearTimeout(fallback);
+      dialog.remove();
+    };
   },
 });
 
 const client = createRilgateClient({ solver });
 ```
-
-The default solver shows an overlay with a close button. The default frame title is `Security check`. The solver checks the message origin and the sending frame before it accepts verification.
 
 ## Limits
 

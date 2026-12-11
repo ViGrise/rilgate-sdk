@@ -1,6 +1,6 @@
 {
   "name": "@rilgate/browser",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Browser SDK for Rilgate: detects proof-of-work challenges on any same-origin request, solves them once and retries the request.",
   "license": "Apache-2.0",
   "repository": {
