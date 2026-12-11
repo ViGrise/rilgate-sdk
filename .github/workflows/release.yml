@@ -40,7 +40,11 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Lint, type check, test and build every package
         run: npm run check
-      - run: npm publish --workspace packages/browser
+      # The trusted publisher may only stage a version. A maintainer approves it on npm with 2FA,
+      # which publishes it. `npm stage` does not read workspaces, so it runs in the package folder.
+      - name: Stage @rilgate/browser on npm
+        working-directory: packages/browser
+        run: npm stage publish
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}

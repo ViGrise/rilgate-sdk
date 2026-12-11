@@ -90,8 +90,9 @@ The script needs `ffmpeg` and `ffprobe`.
 
 ## Release
 
-The Release workflow publishes `@rilgate/browser` to npm with npm trusted publishing and a
-provenance statement, then creates a GitHub release with notes since the previous tag. It runs
+The Release workflow stages `@rilgate/browser` on npm with npm trusted publishing and a
+provenance statement, then creates a GitHub release with notes since the previous tag. A staged
+version is not available to install until a maintainer approves it with 2FA. The workflow runs
 when a tag `browser-v<version>` is pushed, and the tag must name the version in
 `packages/browser/package.json`. A version with a suffix, such as `0.2.0-beta.1`, becomes a
 prerelease.
@@ -104,8 +105,15 @@ prerelease.
    git push origin browser-v0.2.0
    ```
 
-The npm package lists this repository and `release.yml` as its trusted publisher, so the
-workflow needs no npm token.
+3. After the workflow passes, approve the staged version. Approval publishes it:
+
+   ```sh
+   npm stage list @rilgate/browser
+   npm stage approve <stage-id>
+   ```
+
+The npm package lists this repository and `release.yml` as its trusted publisher with the stage
+publish permission, so the workflow needs no npm token and cannot publish without approval.
 
 ## License
 
